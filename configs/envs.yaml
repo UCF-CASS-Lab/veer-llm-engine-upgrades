@@ -1,0 +1,5 @@
+# vLLM release -> env path (relative to repo root); appended by scripts/setup_env.sh
+"0.28.0": .venvs/vllm-0.28.0
+"0.29.0": .venvs/vllm-0.29.0
+"0.30.0": .venvs/vllm-0.30.0
+"0.31.0": .venvs/vllm-0.31.0

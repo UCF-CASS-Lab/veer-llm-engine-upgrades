@@ -1,0 +1,52 @@
+name: sim-dsv4-sharegpt-80
+model: assets/DeepSeek-V4-Flash
+model_id: deepseek-ai/DeepSeek-V4-Flash
+model_revision: 60d8d70770c6776ff598c94bb586a859a38244f1
+old: 0.30.0
+new: 0.31.0
+modes:
+- shadow
+- drain
+- restart
+- steady
+seeds:
+- 0
+gpus:  # replaced at run time: bench.run --gpu <uuid,uuid,...>
+- GPU-REPLACE-ME
+port_base: 8100
+engine_args:
+  model: assets/DeepSeek-V4-Flash
+  block_size: 256
+  gpu_memory_utilization: 0.9
+  enable_prefix_caching: true
+  async_scheduling: true
+  seed: 0
+  num_gpu_blocks_override: 46128
+  tensor_parallel_size: 4
+  compilation_config:
+    max_cudagraph_capture_size: 128
+  enable_expert_parallel: true
+roles:
+  attach:
+    engine_args:
+      gpu_memory_utilization: 0.01
+env:
+  VEER_KV_CHUNK: '16777216'
+  VLLM_USE_DEEP_GEMM: '1'
+  VLLM_LOGGING_CONFIG_PATH: configs/vllm_logging.json
+workload:
+  kind: fixed
+  name: sharegpt
+  load: 0.8
+  n_requests: 3000
+  calibration_requests: 512
+  calibration: results/*_sim-dsv4-sharegpt-50_calibration-vanilla_0/calibration.json
+timing:
+  trigger: 90
+  prepare_at: 90
+  switch_when_prepared: true
+  after: 60
+  after_upgrade: 60
+  steady_after: 240
+  cut: 60
+step_log: true

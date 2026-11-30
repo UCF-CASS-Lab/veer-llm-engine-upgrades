@@ -1,0 +1,7 @@
+{
+ "saturation_tok_s": 3761.690294540875,
+ "release": "0.30.0",
+ "role": "vanilla",
+ "model": "deepseek-ai/DeepSeek-V4-Flash",
+ "requests": 96
+}

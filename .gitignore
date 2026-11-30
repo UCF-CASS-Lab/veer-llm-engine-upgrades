@@ -1,0 +1,11 @@
+results/
+out/
+assets/
+.venv/
+.venvs/
+configs/sim/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+*.tar.xz

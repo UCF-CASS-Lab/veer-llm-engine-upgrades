@@ -1,0 +1,48 @@
+name: check-dsv4
+model: assets/DeepSeek-V4-Flash
+model_id: deepseek-ai/DeepSeek-V4-Flash
+model_revision: 60d8d70770c6776ff598c94bb586a859a38244f1
+old: 0.30.0
+new: 0.31.0
+modes:
+- reference
+- shadow
+seeds:
+- 0
+gpus:  # replaced at run time: bench.run --gpu <uuid,uuid,...>
+- GPU-REPLACE-ME
+port_base: 8100
+engine_args:
+  model: assets/DeepSeek-V4-Flash
+  block_size: 256
+  gpu_memory_utilization: 0.9
+  enable_prefix_caching: true
+  async_scheduling: true
+  seed: 0
+  num_gpu_blocks_override: 46128
+  tensor_parallel_size: 4
+  compilation_config:
+    max_cudagraph_capture_size: 128
+  enable_expert_parallel: true
+roles:
+  attach:
+    engine_args:
+      gpu_memory_utilization: 0.01
+env:
+  VEER_KV_CHUNK: '16777216'
+  VLLM_USE_DEEP_GEMM: '1'
+  VLLM_LOGGING_CONFIG_PATH: configs/vllm_logging.json
+workload:
+  kind: synthetic
+  input_len:
+  - 256
+  - 1024
+  output_len:
+  - 64
+  - 256
+  rate: 0.1
+  n_requests: 400
+timing:
+  trigger: 120
+  after: 300
+verify_kv: true

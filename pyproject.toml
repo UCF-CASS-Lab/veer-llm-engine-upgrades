@@ -1,0 +1,34 @@
+[project]
+name = "veer"
+version = "0.0.1"
+description = "Live vLLM upgrades with a GPU memory daemon (research prototype)"
+license = {text = "MIT"}
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[project.optional-dependencies]
+tools = [
+    "aiohttp",
+    "numpy",
+    "pyyaml",
+    "matplotlib",
+    "pytest",
+    "cuda-python",
+    "nvidia-ml-py",
+    "transformers",
+]
+# Release envs: vllm itself is installed separately by scripts/setup_env.sh.
+adapter = ["aiohttp", "cuda-python", "pytest"]  # pytest: client tests run in release envs
+
+[project.entry-points."vllm.general_plugins"]
+veer = "veer.vllm_adapter:register"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["veer*"]
+
+[tool.pytest.ini_options]
+markers = ["gpu: needs a free GPU"]

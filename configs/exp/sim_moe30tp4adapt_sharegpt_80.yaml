@@ -1,0 +1,51 @@
+name: sim-moe30tp4adapt-sharegpt-80
+model: assets/Qwen3-30B-A3B-FP8
+model_id: Qwen/Qwen3-30B-A3B-FP8
+model_revision: d206ba732169f29bb77fbf80fc2c4b81d4d30782
+old: 0.30.0
+new: 0.31.0
+modes:
+- shadow
+seeds:
+- 0
+gpus:  # replaced at run time: bench.run --gpu <uuid,uuid,...>
+- GPU-REPLACE-ME
+port_base: 8100
+engine_args:
+  model: assets/Qwen3-30B-A3B-FP8
+  block_size: 16
+  gpu_memory_utilization: 0.9
+  enable_prefix_caching: true
+  async_scheduling: true
+  seed: 0
+  num_gpu_blocks_override: 31316
+  tensor_parallel_size: 4
+  compilation_config:
+    max_cudagraph_capture_size: 128
+  enable_expert_parallel: true
+roles:
+  attach:
+    engine_args:
+      gpu_memory_utilization: 0.01
+env:
+  VEER_KV_CHUNK: '16777216'
+  VLLM_USE_DEEP_GEMM: '0'
+  VLLM_LOGGING_CONFIG_PATH: configs/vllm_logging.json
+workload:
+  kind: fixed
+  name: sharegpt
+  load: 0.8
+  n_requests: 3000
+  calibration_requests: 512
+  calibration: results/*_sim-moe30tp4-sharegpt-50_calibration-vanilla_0/calibration.json
+timing:
+  trigger: 90
+  prepare_at: 90
+  switch_when_prepared: true
+  after: 60
+  after_upgrade: 60
+  steady_after: 240
+  cut: 60
+step_log: true
+prepare_gate:
+  mode: adaptive

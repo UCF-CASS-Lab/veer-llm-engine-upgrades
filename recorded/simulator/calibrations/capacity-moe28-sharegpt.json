@@ -1,0 +1,7 @@
+{
+ "saturation_tok_s": 4096.399438949198,
+ "release": "0.28.0",
+ "role": "vanilla",
+ "model": "Qwen/Qwen3-30B-A3B-FP8",
+ "requests": 1024
+}

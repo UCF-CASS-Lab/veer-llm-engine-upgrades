@@ -1,0 +1,54 @@
+{
+ "dsv4-sharegpt": {
+  "ttft_s": 0.8607411406011464,
+  "tpot_s": 0.10557913194583593,
+  "run": "2026-10-27_sim-fleet64-dsv4-sharegpt-100-steady-bound_0",
+  "requests": 172415
+ },
+ "dsv4-openr1": {
+  "ttft_s": 1.848857415042892,
+  "tpot_s": 0.03035766006261493,
+  "run": "2026-10-27_sim-fleet64-dsv4-openr1-100-steady-bound_0",
+  "requests": 26588
+ },
+ "moe28-sharegpt": {
+  "ttft_s": 0.5845419193950369,
+  "tpot_s": 0.03727918064143041,
+  "run": "2026-10-27_sim-fleet64-moe28-sharegpt-100-steady-bound_0",
+  "requests": 469322
+ },
+ "moe28-openr1": {
+  "ttft_s": 3.880664799762552,
+  "tpot_s": 0.027797121553938226,
+  "run": "2026-10-27_sim-fleet64-moe28-openr1-90-steady-bound_0",
+  "requests": 25921,
+  "load": 90
+ },
+ "dsv4-openswe": {
+  "e2e_s": 70.24865568588515,
+  "run": "2026-10-27_sim-fleet64-dsv4-openswe-100-steady-bound_0",
+  "requests": 136499
+ },
+ "moe28-openswe": {
+  "e2e_s": 93.75390664291703,
+  "run": "2026-10-27_sim-fleet64-moe28-openswe-100-steady-bound_0",
+  "requests": 108099
+ },
+ "moe30tp4-sharegpt": {
+  "ttft_s": 0.3940262271558368,
+  "tpot_s": 0.06050285710386653,
+  "run": "2026-10-28_sim-fleet64-moe30tp4-sharegpt-100-steady-bound_0",
+  "requests": 175741
+ },
+ "moe30tp4-openr1": {
+  "ttft_s": 0.3166430399842011,
+  "tpot_s": 0.2201783103331515,
+  "run": "2026-10-29_sim-fleet64-moe30tp4-openr1-100-steady-bound_0",
+  "requests": 14725
+ },
+ "moe30tp4-openswe": {
+  "e2e_s": 74.39980686791152,
+  "run": "2026-10-29_sim-fleet64-moe30tp4-openswe-100-steady-bound_0",
+  "requests": 65265
+ }
+}
