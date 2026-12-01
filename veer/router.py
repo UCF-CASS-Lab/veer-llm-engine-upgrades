@@ -564,7 +564,8 @@ class Router:
 
     async def state(self, _: web.Request) -> web.Response:
         """Debugging aid: every request the router holds."""
-        return web.json_response({"upgrading": self.upgrading, "admit": self.admit.is_set(), "reqs": [
+        version = self.engine.version if self.engine and self.engine.proc.poll() is None else None
+        return web.json_response({"serving_version": version, "upgrading": self.upgrading, "admit": self.admit.is_set(), "reqs": [
             {"id": r.id, "attempt": r.attempt, "prompt": len(r.prompt), "out": len(r.out), "max": r.max_tokens, "done": r.done,
              "streaming": r.task is not None and not r.task.done()} for r in self.reqs.values()]})
 

@@ -145,6 +145,10 @@ scripts/run_tests.sh 0.31.0 keeper -m gpu tests/test_keeper.py                  
 add a module under `veer/vllm_adapter/shims/`. Each patch there carries a comment naming its target symbol, why it is
 needed and the releases it was verified in. Then run the tests in that release's environment.
 
+### Live upgrade demo
+
+[Watch the 66-second recording](veer-demo/veer-upgrade.mp4) or [run the dashboard on HiPerGator](veer-demo/README.md) to follow a GPT-OSS-120B upgrade from vLLM 0.30.0 to 0.31.0 under live traffic.
+
 ### Repository layout
 
 ```

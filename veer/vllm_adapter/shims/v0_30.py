@@ -237,6 +237,49 @@ def meta_build(real: str):
         ExpertMapManager.__init__ = init
 
 
+def _gptoss_backend(method):
+    if type(method).__name__ == "GptOssMxfp4MoEMethod":
+        return method.mxfp4_backend.name
+    return None
+
+
+@contextlib.contextmanager
+def _gptoss_kernel_state(model, *, meta=False):
+    """TRTLLM W4A16 stores converted tensors on the layer. Recreate only engine-local state."""
+    from unittest.mock import patch
+
+    def rebuild(layer):
+        from vllm.model_executor.layers.fused_moe.oracle.mxfp4 import make_mxfp4_moe_kernel
+
+        method = layer.quant_method
+        if meta:
+            # Both releases preserve all six shapes. Their converted scale and bias dtypes change.
+            for name, dtype in (("w13_weight_scale", torch.float8_e4m3fn),
+                                ("w2_weight_scale", torch.float8_e4m3fn),
+                                ("w13_bias", torch.float32), ("w2_bias", torch.float32)):
+                param = getattr(layer, name)
+                assert param.is_meta
+                setattr(layer, name, torch.nn.Parameter(param.to(dtype), requires_grad=False))
+            return
+        method.moe_quant_config = method.get_fused_moe_quant_config(layer)
+        method.moe_kernel = make_mxfp4_moe_kernel(
+            moe_quant_config=method.moe_quant_config, moe_config=method.moe,
+            mxfp4_backend=method.mxfp4_backend, experts_cls=method.experts_cls,
+            routing_tables=layer._expert_routing_tables(),
+        )
+        method.moe_kernel.fused_experts.process_weights_after_loading(layer)
+
+    with contextlib.ExitStack() as stack:
+        seen = set()
+        for module in model.modules():
+            method = getattr(module, "quant_method", None)
+            if _gptoss_backend(method) == "FLASHINFER_TRTLLM_MXFP4_BF16" and id(method) not in seen:
+                seen.add(id(method))
+                stack.enter_context(patch.object(method, "supports_pre_processed_weights", True))
+                stack.enter_context(patch.object(method, "process_weights_after_loading", rebuild))
+        yield
+
+
 # Patch: post_process_on_meta(model, model_config), on a model built on the meta device for the weight check.
 # Why: the keeper's weight table holds tensors after vLLM's post-processing, the meta-built model before it.
 #   Post-processing can change a tensor's dtype (DeepSeek V4 Flash: UE8M0 FP8 scales, float8_e8m0fnu -> float32),
@@ -246,7 +289,7 @@ def meta_build(real: str):
 def post_process_on_meta(model, model_config):
     from vllm.model_executor.model_loader.utils import process_weights_after_loading
 
-    with torch.device("meta"):
+    with torch.device("meta"), _gptoss_kernel_state(model, meta=True):
         process_weights_after_loading(model, model_config, torch.device("meta"))
     return model
 
@@ -332,8 +375,18 @@ def rebuild_layer_state(model, model_config, device) -> None:
     except ImportError:
         rebuild_older_state(model, model_config)
         return
-    with weights_already_processed(), _marlin_mxfp4_pre_processed(), _dsv4_broadcast_from_keeper(model):
+    with weights_already_processed(), _marlin_mxfp4_pre_processed(), _dsv4_broadcast_from_keeper(model), _gptoss_kernel_state(model):
         if quantized:
+            # The meta pass may have cached float32 FlashInfer sinks. Its normal
+            # post-load hook reuses a float32 destination, even if it is meta.
+            # Drop that placeholder so the hook casts from the bound source.
+            for module in model.modules():
+                impl = getattr(module, "impl", None)
+                sinks = getattr(impl, "sinks", None)
+                if type(impl).__name__ == "FlashInferImpl" and isinstance(sinks, torch.Tensor) and sinks.is_meta:
+                    source = impl._sinks_source
+                    assert source is not None and source.device == device
+                    impl.sinks = None
             process_weights_after_loading(model, model_config, device)
             return
         for module in model.modules():
@@ -702,6 +755,8 @@ def weight_state(model) -> dict:
     out = {}
     for name, m in model.named_modules():
         method = getattr(m, "quant_method", None)
+        if _gptoss_backend(method):
+            out[name] = {"method": type(method).__name__, "backend": _gptoss_backend(method)}
         if method is not None and type(method).__name__ in ("Fp8LinearMethod", "Fp8MoEMethod"):
             out[name] = {"method": type(method).__name__,
                          "linear": type(getattr(method, "fp8_linear", None)).__name__,
@@ -845,6 +900,11 @@ DEEPGEMM_LINEAR = {"FlashInferFp8DeepGEMMDynamicBlockScaledKernel", "DeepGemmFp8
 
 def older_weight_reasons(model, version):
     if int(version.split(".")[1]) >= 30:
+        for module in model.modules():
+            backend = _gptoss_backend(getattr(module, "quant_method", None))
+            if backend and (version not in ("0.30.0", "0.31.0") or backend != "FLASHINFER_TRTLLM_MXFP4_BF16"):
+                return [f"GPT-OSS MXFP4 weight attachment unsupported for {version} / {backend}; "
+                        "use flashinfer_trtllm on both releases"]
         return []
     linear = {"TritonFp8BlockScaledMMKernel"} | DEEPGEMM_LINEAR
     return [f"older FP8 attach requires Triton or DeepGEMM; {name}: selected {state['linear']} / {state['moe']}"
