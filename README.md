@@ -11,6 +11,14 @@ Veer upgrades a running vLLM engine to a new release in place. The new release s
 GPUs and adopts the model weights and the KV cache where they already are in GPU memory. Running requests then move to
 the new release and continue from their next token. Clients see a short pause instead of a restart.
 
+## Live upgrade demo
+
+Three clients stream tokens from GPT-OSS-120B on one NVIDIA B200 as Veer upgrades vLLM from 0.30.0 to 0.31.0. The longest gap between token deliveries was **2.26 seconds**, and throughput stayed above zero throughout the handoff on the dashboard's five-second window.
+
+[![Animated dashboard showing token throughput and handoff events during the live vLLM upgrade](veer-demo/veer-upgrade.gif)](veer-demo/veer-upgrade.mp4)
+
+[Watch the 66-second MP4](veer-demo/veer-upgrade.mp4) | [Run the demo on HiPerGator](veer-demo/README.md)
+
 ## Highlights
 
 - **Running requests keep going.** Each request keeps its KV cache and resumes with one decode step on the new
@@ -144,10 +152,6 @@ scripts/run_tests.sh 0.31.0 keeper -m gpu tests/test_keeper.py                  
 ([`veer/vllm_adapter/__init__.py`](veer/vllm_adapter/__init__.py)). If the release changed an internal Veer relies on,
 add a module under `veer/vllm_adapter/shims/`. Each patch there carries a comment naming its target symbol, why it is
 needed and the releases it was verified in. Then run the tests in that release's environment.
-
-### Live upgrade demo
-
-[Watch the 66-second recording](veer-demo/veer-upgrade.mp4) or [run the dashboard on HiPerGator](veer-demo/README.md) to follow a GPT-OSS-120B upgrade from vLLM 0.30.0 to 0.31.0 under live traffic.
 
 ### Repository layout
 
