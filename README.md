@@ -66,9 +66,9 @@ failure handling and limits.
 
 | | |
 |---|---|
-| vLLM | Shims for 0.22-0.31 (`SHIMS` in [`veer/vllm_adapter/__init__.py`](veer/vllm_adapter/__init__.py)). Tested end to end: 0.28.0 -> 0.29.0 and 0.30.0 -> 0.31.0 |
-| Models | Tested: Qwen3-30B-A3B-FP8, DeepSeek-V4-Flash (FP8) |
-| Hardware | NVIDIA GPUs on Linux. Tested: GH200, RTX PRO 4000 Blackwell |
+| vLLM | Recorded release environments: 0.28.0, 0.29.0, 0.30.0 and 0.31.0. Earlier shim entries have partial test coverage. Tested upgrade pairs: 0.28.0 -> 0.29.0 and 0.30.0 -> 0.31.0 |
+| Models | Tested: Qwen3-30B-A3B-FP8, DeepSeek-V4-Flash (FP8), GPT-OSS-120B (MXFP4, recorded demo) |
+| Hardware | NVIDIA GPUs on Linux. Tested: GH200, RTX PRO 4000 Blackwell, B200 (recorded demo) |
 | Parallelism | Tensor and expert parallelism on one node |
 
 Veer is a research prototype. It upgrades one engine on one node, and it fixes the size of the KV pool so that the new
@@ -140,13 +140,35 @@ of new tokens, `{"t": [...]}`.
 | `POST /upgrade` | `mode`, for example `"shadow"`; returns when the upgrade is done |
 | `GET /state` | the requests the router holds, and whether an upgrade is running |
 
+## Fleet simulation
+
+The fleet simulator uses recorded single-instance calibrations and request traces on CPU. Its outputs estimate fleet behavior. The [dashboard recording](#live-upgrade-demo) shows measured behavior on one B200.
+
+From the repository root, install the tools environment with `uv sync --extra tools`. For a 16-instance ShareGPT run at 50% load:
+
+```bash
+scripts/download_sim_inputs.sh sharegpt
+scripts/run_simulator.sh short
+```
+
+For all 12 fleets and their service-level objective (SLO) scores:
+
+```bash
+scripts/download_sim_inputs.sh
+scripts/run_simulator.sh long
+```
+
+The long run writes the latency bounds to `out/data/simulator/fleet_slo_bounds_64.json` and the scores to `out/data/simulator/fleet_scores.txt`. For each strategy, the largest passing wave is the largest tested number of instances upgraded together whose SLO attainment stays within two percentage points of the no-upgrade fleet over the same time interval. A result of `none` means every tested wave missed that threshold. Run `scripts/run_simulator.sh score` to score again using the generated bounds and completed runs. The search simulates any missing runs it needs. Set `JOBS` to limit CPU parallelism.
+
 ## Development
 
 ```bash
 .venv/bin/python -m pytest tests/test_gate.py tests/test_switch_policy.py tests/test_sim.py   # CPU only
-.venvs/vllm-0.31.0/bin/python -m pytest tests -m "not gpu" --ignore tests/test_sim.py         # shims, KV translation
+CUDA_VISIBLE_DEVICES="" .venvs/vllm-0.31.0/bin/python -m pytest tests -m "not gpu" --ignore tests/test_sim.py         # shims, KV translation
 scripts/run_tests.sh 0.31.0 keeper -m gpu tests/test_keeper.py                                # on a free GPU
 ```
+
+Hiding GPUs in the second command enables the Triton interpreter tests. Repeat it in each release environment you want to check. The locked versions are listed in [`envs/`](envs/). The GPU-marked suite can be run separately with `scripts/run_tests.sh 0.31.0 gpu-all -m gpu tests` on an available GPU.
 
 **Supporting a new vLLM release.** Map its version to a shim family in `SHIMS` and `KV_LAYOUT`
 ([`veer/vllm_adapter/__init__.py`](veer/vllm_adapter/__init__.py)). If the release changed an internal Veer relies on,

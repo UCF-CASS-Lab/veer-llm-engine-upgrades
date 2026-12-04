@@ -206,6 +206,10 @@ def search(cfgs: list[dict], jobs: int, margin: float = SAFE_MARGIN, ahead: int 
         for p, c in list(children.items()):  # runs below a safe k cannot change the result
             if c["mode"] == cfg["mode"] and c["k"] < floor(c["mode"]):
                 os.kill(p, 9)
+    if not failed:
+        for mode in chains:
+            wave = floor(mode)
+            print(f"{steady[0]['name']} seed={steady[0]['seed']} {mode}: largest passing wave = {wave or 'none'}", flush=True)
     return failed
 
 

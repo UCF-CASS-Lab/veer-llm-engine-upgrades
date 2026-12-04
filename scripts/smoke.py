@@ -77,6 +77,7 @@ def main() -> None:
     # spawn, not vLLM's default fork: a forked engine core inherits the plugin from the frontend, so only
     # spawn proves that the entry point loads it in a fresh engine-core process.
     env = {**os.environ, "SMOKE_OUT": str(out_dir / "outputs.json"), "VLLM_WORKER_MULTIPROC_METHOD": "spawn"}
+    env["PATH"] = os.pathsep.join((str(Path(sys.executable).parent), os.environ.get("PATH", "")))
     with open(out_dir / "engine.log", "w") as log:
         rc = subprocess.run([sys.executable, __file__, "--child"], env=env, stdout=log, stderr=subprocess.STDOUT).returncode
     assert rc == 0, f"smoke child failed (exit {rc}); see {out_dir / 'engine.log'}"

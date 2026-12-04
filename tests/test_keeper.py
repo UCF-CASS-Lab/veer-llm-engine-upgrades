@@ -27,10 +27,12 @@ MiB = 1 << 20
 
 
 @pytest.fixture
-def keeper(monkeypatch):
+def keeper(monkeypatch, request):
     assert os.environ.get("CUDA_VISIBLE_DEVICES"), "set CUDA_VISIBLE_DEVICES to one idle GPU's UUID"
     # short path: AF_UNIX socket paths are limited to 108 bytes, too short for pytest's tmp_path
-    monkeypatch.setenv("VEER_SOCKET_DIR", tempfile.mkdtemp(prefix="veer-"))
+    directory = tempfile.TemporaryDirectory(prefix="veer-")
+    request.addfinalizer(directory.cleanup)
+    monkeypatch.setenv("VEER_SOCKET_DIR", directory.name)
     torch.cuda.init()  # the primary context the client maps into
     before = used_mib()
     proc = subprocess.Popen([ROOT / ".venv/bin/python", "-m", "veer.keeper"], cwd=ROOT,

@@ -16,7 +16,7 @@ env=$(grep "^\"$ver\":" configs/envs.yaml | awk '{print $2}'); keep=1
 if [ -z "$env" ] || [ ! -x "$env/bin/python" ]; then
   env=".venvs/_fp-$ver"; keep=0; rm -rf "$env"
   newer=(); [ -n "$day" ] && newer=(--exclude-newer "$(date -d "$day + 7 days" +%F)")
-  # FP_UV_ARGS: extra resolver arguments for releases PyPI can no longer satisfy as published (see REPRODUCE.md)
+  # FP_UV_ARGS: extra resolver arguments for releases PyPI can no longer satisfy as published
   { uv venv -q --python 3.12 "$env" && uv pip install -q --python "$env/bin/python" "${newer[@]}" ${FP_UV_ARGS:-} "vllm==$ver"; } > "$out/install_$ver.log" 2>&1 ||
     { echo "$ver: install failed"; rm -rf "$env"; exit 1; }
 fi

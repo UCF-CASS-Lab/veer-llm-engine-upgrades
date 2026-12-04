@@ -622,7 +622,6 @@ def gate_startup(model_runner, turn) -> None:
         own code between them outside turns; one whole turn where that is not known to be safe (logged)."""
         import vllm.envs as envs
         import vllm.model_executor.warmup.kernel_warmup as kw
-        import vllm.model_executor.warmup.minimax_m3_msa_warmup as mm
 
         unknown = set(kernel_warmup.__code__.co_names) - KERNEL_WARMUP_STEPS - KERNEL_WARMUP_HOST
         why = (f"kernel_warmup references {sorted(unknown)}" if unknown else
@@ -634,8 +633,11 @@ def gate_startup(model_runner, turn) -> None:
             with turn("kernel_warmup"):
                 return kernel_warmup(worker, *args, **kwargs)
         with contextlib.ExitStack() as restore:
-            for module, name in [(kw, n) for n in sorted(KERNEL_WARMUP_STEPS) if hasattr(kw, n)] + \
-                                [(mm, "minimax_m3_msa_warmup")]:
+            steps = [(kw, n) for n in sorted(KERNEL_WARMUP_STEPS) if hasattr(kw, n)]
+            if "minimax_m3_msa_warmup" in kernel_warmup.__code__.co_names:
+                import vllm.model_executor.warmup.minimax_m3_msa_warmup as mm
+                steps.append((mm, "minimax_m3_msa_warmup"))
+            for module, name in steps:
                 f = getattr(module, name)
                 restore.callback(setattr, module, name, f)
                 setattr(module, name, gated(f, f"kernel_warmup {name}"))
@@ -847,7 +849,7 @@ def kv_page_format(model, cache_config) -> str | None:
 #   0.28 `shared_by`/`offset`/`block_stride` (packed: every page of block b at offset + b * block_stride),
 #   0.29+ `layers`/`offset`/`layer_stride`/`block_stride` (layer l at offset + l * layer_stride + b * block_stride).
 #   Run on the meta-built model, in the new release's env, with the experiment's num_gpu_blocks_override.
-# Verified: 0.28.0, 0.29.0, 0.30.0 (scripts/kv_plan.py reproduces 0.30's measured 1,002,240-byte DeepSeek V4 block).
+# Verified: 0.28.0, 0.29.0, 0.30.0 (the recorded KV layout in tests/data reproduces 0.30's measured 1,002,240-byte DeepSeek V4 block).
 def predict_kv_pages(config) -> dict | None:
     from vllm.config import get_layers_from_vllm_config
     from vllm.model_executor.layers.attention_layer_base import AttentionLayerBase

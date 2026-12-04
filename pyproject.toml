@@ -2,7 +2,7 @@
 name = "veer"
 version = "0.0.1"
 description = "Live vLLM upgrades with a GPU memory daemon (research prototype)"
-license = {text = "MIT"}
+license = {file = "LICENSE.md"}
 requires-python = ">=3.12,<3.13"
 dependencies = []
 

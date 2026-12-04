@@ -373,3 +373,28 @@ def test_decode_steps_pay_for_the_padded_cuda_graph():
     assert [padded(128, n) for n in (1, 3, 5, 8, 9, 17, 128, 200)] == [1, 4, 8, 8, 16, 24, 128, 200]
     assert step_time({**c, "pad_decode": True}, 0, 5, 0, 0) == step_time({**c, "pad_decode": True}, 0, 8, 0, 0) == 8.0
     assert step_time(c, 0, 5, 0, 0) == 5.0 and step_time({**c, "pad_decode": True}, 10, 5, 0, 0) == 5.0
+
+
+def test_score_completed_fleet_reports_largest_passing_wave(tmp_path, monkeypatch, capsys):
+    import json
+    from sim import run
+
+    monkeypatch.setattr(run, "ROOT", tmp_path)
+    cfgs = []
+    for mode, k, attainment in [("steady", 0, 1.0), ("shadow", 8, 0.99),
+                                 ("drain", 8, 0.96), ("drain", 4, 0.98), ("restart", 4, 0.95)]:
+        cfg = dict(mode=mode, k=k, name=f"fleet-{mode}-{k}", seed=0, slo_bound={})
+        cfgs.append(cfg)
+        folder = tmp_path / "results" / f"date_sim-{cfg['name']}_0"
+        folder.mkdir(parents=True)
+        (folder / "summary.json").write_text(json.dumps(dict(u_start_s=10, update_s=5, attainment=attainment)))
+
+    def score(path, ref, span, bound):
+        assert span == (10, 15)
+        return {"slo_rel": json.loads((path / "summary.json").read_text())["attainment"]}
+
+    monkeypatch.setattr(run.metrics, "compact_slo", score)
+    assert run.search(cfgs, jobs=1) == 0
+    text = capsys.readouterr().out
+    for mode, wave in [("shadow", 8), ("drain", 4), ("restart", "none")]:
+        assert f"{mode}: largest passing wave = {wave}" in text

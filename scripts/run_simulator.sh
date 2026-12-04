@@ -24,6 +24,11 @@ METHODS=shadow,drain,restart,llumnix
 tag_of() {  # platform workload -> the tag of its single-instance runs
   if [ "$1" = dsv4 ] && [ "$2" != sharegpt ]; then echo dsv4r; else echo "$1"; fi
 }
+score() (
+  mkdir -p out/data/simulator
+  FLEET="$FLEET --search --bounds out/data/simulator/fleet_slo_bounds_64.json"
+  { fleet64; scaling; } | tee out/data/simulator/fleet_scores.txt
+)
 bounds() {
   mkdir -p out/data/simulator
   $PY scripts/fleet_slo_bounds_sim.py --instances 64 --calibrations "$CALIBRATIONS"
@@ -51,10 +56,11 @@ scaling() {  # the plotted k of each fleet size
   fleet 256 8,12,16,24,32,48,64,96,128,192,256
 }
 
-case ${1:?usage: run_simulator.sh short|long|bounds|fleet64|scaling|calibrate|validate} in
+case ${1:?usage: run_simulator.sh short|long|bounds|fleet64|scaling|score|calibrate|validate} in
 short)
   $FLEET moe30tp4 --instances 16 --workloads sharegpt --loads 50 --strategies $METHODS --ks 2,4,8,16 --seeds 0 ;;
-long) bounds; fleet64; scaling ;;
+long) bounds; fleet64; scaling; score ;;
+score) score ;;
 bounds) bounds ;;
 fleet64) fleet64 ;;
 scaling) scaling ;;

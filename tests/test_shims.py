@@ -146,7 +146,7 @@ def test_capture_adapter_gives_warmup_and_capture_their_own_turns(monkeypatch):
                 events.append(("run", desc.num_tokens))
 
     monkeypatch.setattr(CudaGraphManager, "capture", capture)
-    monkeypatch.setattr(gw, "kernel_warmup", lambda: None)
+    monkeypatch.setattr(gw, "kernel_warmup", lambda worker: None)
     monkeypatch.setattr(gw, "warmup_kernels", lambda: None)
     runner = NS(_dummy_run=lambda: None, profile_run=lambda: None)
     shim.gate_startup(runner, turn)
@@ -171,7 +171,8 @@ def test_capture_adapter_gives_warmup_and_capture_their_own_turns(monkeypatch):
         ]
     runner.profile_run()
     runner._dummy_run()
-    gw.kernel_warmup()
+    worker = NS(vllm_config=NS(kernel_config=NS(enable_jit_warmup=False)), model_runner=runner, use_v2_model_runner=False)
+    gw.kernel_warmup(worker)
     gw.warmup_kernels()
     assert cuda_before or not torch.cuda.is_initialized()
 

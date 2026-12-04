@@ -3491,7 +3491,10 @@ def test_remap_plan_prepares_before_pause_and_logs_parts(tmp_path, monkeypatch):
 
 
 def test_installed_v029_idle_and_dp_dummy_paths(worker_module):
-    path = Path(__import__("vllm").__file__).parent / "v1/engine/core.py"
+    import vllm
+    if tuple(map(int, vllm.__version__.split(".")[:2])) < (0, 29):
+        pytest.skip("checks engine-loop APIs from vLLM 0.29 onward")
+    path = Path(vllm.__file__).parent / "v1/engine/core.py"
     tree = ast.parse(path.read_text())
 
     def method(cls, name):

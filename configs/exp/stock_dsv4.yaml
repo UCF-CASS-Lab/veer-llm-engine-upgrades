@@ -5,7 +5,7 @@ model_revision: 60d8d70770c6776ff598c94bb586a859a38244f1
 old: 0.30.0
 new: 0.31.0
 modes:
-- reference
+- steady
 seeds:
 - 0
 gpus:  # replaced at run time: bench.run --gpu <uuid,uuid,...>

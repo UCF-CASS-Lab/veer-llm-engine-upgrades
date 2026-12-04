@@ -88,7 +88,9 @@ def run(cfgs: list[dict]) -> list[str]:
     if todo:
         p = subprocess.run([sys.executable, "-m", "sim.run", *map(str, todo), "--jobs", str(JOBS), *(["--search"] if SEARCH else [])], cwd=ROOT,
                            capture_output=True, text=True)
-        lines.append(p.stdout.strip() + ("" if p.returncode == 0 else f"\nFAILED ({p.returncode} runs)\n" + p.stderr[-3000:]))
+        if p.returncode:
+            raise RuntimeError(f"Fleet simulation failed ({p.returncode})\n{p.stdout}\n{p.stderr}")
+        lines.append(p.stdout.strip())
     return lines
 
 
@@ -115,9 +117,9 @@ def main() -> None:
                    "going on, for at most this many s (sim `finish`)")
     a.add_argument("--bounds", default="recorded/simulator/fleet_slo_bounds_64.json", help="--search: the SLO bounds")
     a.add_argument("--compact", action="store_true", help="N = 8 as N > 8: compact records and a fixed-length "
-                   "no-upgrade run, so bench.final.fleet_big scores it with the larger fleets")
-    a.add_argument("--search", action="store_true", help="N > 8: per method only down to the largest k that keeps 95%% "
-                   "within the SLO of --bounds; smaller k are not simulated")
+                   "no-upgrade run, so it can be scored with the larger fleets")
+    a.add_argument("--search", action="store_true", help="N > 8: per method only down to the largest k within two percentage points of no-upgrade "
+                   "SLO attainment using --bounds; smaller k are not simulated")
     a.add_argument("--calibrations", choices=("recorded", "results"), default="recorded")
     a = a.parse_args()
     global JOBS, SEARCH, COMPACT, CALIBRATIONS
@@ -132,7 +134,7 @@ def main() -> None:
     # N > 8: the references first (fixed length); longest runs first, so the pool is not left waiting on them
     steady = [config(a.tag, n, wl, load, "steady", 0, seed, a.steady_s) for wl in wls for load in loads for seed in seeds]
     if SEARCH:
-        assert n > 8, "--search needs the fixed-length no-upgrade runs of N > 8"
+        assert n > 8 or COMPACT, "--search needs compact records and a fixed-length no-upgrade run"
         bounds = json.loads((ROOT / a.bounds).read_text())
         for c in cfgs + steady:
             b = bounds[f"{a.tag}-{c['workload']['name']}"]

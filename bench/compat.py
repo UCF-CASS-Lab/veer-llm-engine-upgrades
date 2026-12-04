@@ -160,14 +160,16 @@ def main() -> None:
             assert json.loads(out.read_text())["vllm"] == v, f"env {envs[v]} is not vLLM {v}"
     pairs = load(d)
     (d / "summary.json").write_text(json.dumps({"model": "assets/Qwen3-4B", "pairs": pairs}, indent=1))
-    draw(pairs, ROOT / "docs" / "figures" / "P_fig_compat.png")
+    figure = ROOT / "docs" / "figures" / "P_fig_compat.png"
+    figure.parent.mkdir(parents=True, exist_ok=True)
+    draw(pairs, figure)
     for p in pairs:
         why = (p["weights"] or p["kv"] or [p.get("why", "")])[0]
         print(f"{p['pair']:18s} reuse: {VERDICT[p['reuse']]:13s} {why[:110]}"
               + (f"  [internals missing: {len(p['internals_missing'])}]" if p["internals_missing"] else ""))
     for key in VERDICT:
         print(f"{VERDICT[key]}: {sum(p['reuse'] == key for p in pairs)} of {len(pairs)}")
-    print(f"-> {d}, out/figures/P_fig_compat.png")
+    print(f"-> {d}, {figure}")
 
 
 if __name__ == "__main__":

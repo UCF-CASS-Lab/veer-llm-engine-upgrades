@@ -16,6 +16,7 @@ import json
 import os
 import signal
 import socket
+import stat
 import struct
 import sys
 import threading
@@ -29,6 +30,13 @@ MAX_FDS = 253  # Linux accepts at most 253 FDs per SCM_RIGHTS message
 def socket_path(gpu_uuid: str) -> str:
     base = os.environ.get("VEER_SOCKET_DIR", f"/tmp/veer-{getpass.getuser()}")
     return f"{base}/keeper-{gpu_uuid}.sock"
+
+
+def ensure_socket_dir(directory: str) -> None:
+    os.makedirs(directory, mode=0o700, exist_ok=True)
+    info = os.lstat(directory)
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o077:
+        raise PermissionError(f"Keeper socket directory must be private and owned by this user: {directory}")
 
 
 def send_msg(sock: socket.socket, obj: dict, fds: list[int] = ()) -> None:
@@ -339,7 +347,7 @@ def main() -> None:
     vmm.init()
     uuid = vmm.device_uuid(0)
     path = socket_path(uuid)
-    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    ensure_socket_dir(os.path.dirname(path))
     if os.path.exists(path):
         probe = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         if probe.connect_ex(path) == 0:

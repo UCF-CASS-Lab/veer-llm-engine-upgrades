@@ -5,7 +5,6 @@ model_revision: d206ba732169f29bb77fbf80fc2c4b81d4d30782
 old: 0.30.0
 new: 0.30.0
 modes:
-- reference
 - shadow
 seeds:
 - 0
